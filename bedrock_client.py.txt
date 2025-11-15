@@ -1,0 +1,28 @@
+import os
+import json
+import boto3
+
+class BedrockClient:
+    def __init__(self):
+        self.model = os.getenv("BEDROCK_MODEL_ID")
+        self.use_bedrock = self.model and os.getenv("AWS_ACCESS_KEY_ID")
+
+        if self.use_bedrock:
+            self.client = boto3.client("bedrock-runtime")
+        else:
+            self.client = None
+
+    def generate(self, prompt, max_tokens=500):
+        if self.use_bedrock:
+            resp = self.client.invoke_model(
+                modelId=self.model,
+                body=json.dumps({"prompt": prompt, "max_tokens": max_tokens})
+            )
+            output = json.loads(resp["body"].read())
+            return output["output_text"]
+
+        # fallback mode
+        return (
+            "[LOCAL MODE - Bedrock not connected]\n\n"
+            "Prompt Preview:\n" + prompt[:800] + "\n\n(Enable Bedrock for real LLM output.)"
+        )

@@ -1,0 +1,4 @@
+date,company,revenue,profit,notes
+2024-03-31,AcmeBank,1200000,150000,"Retail lending growth"
+2024-06-30,AcmeBank,1250000,140000,"Higher expenses"
+2024-09-30,AcmeBank,1300000,180000,"Corporate recovery"

@@ -1,0 +1,28 @@
+import streamlit as st
+from rag_pipeline import RAGPipeline
+
+st.set_page_config(page_title="FinSight AI", layout="centered")
+
+st.title("FinSight AI — Financial Analysis Assistant")
+st.markdown("Upload financial docs or use the sample report.")
+
+pipeline = RAGPipeline()
+
+with st.sidebar.expander("Upload Document"):
+    uploaded = st.file_uploader("Upload PDF or TXT", type=["pdf", "txt"])
+    if st.button("Use sample document"):
+        pipeline.add_document_from_file("../sample_docs/sample_report.txt")
+        st.success("Sample document loaded!")
+
+if uploaded:
+    with open("uploaded_temp.txt", "wb") as f:
+        f.write(uploaded.read())
+    pipeline.add_document_from_file("uploaded_temp.txt")
+    st.success("Your document has been ingested!")
+
+query = st.text_input("Ask a financial question:")
+
+if st.button("Ask"):
+    with st.spinner("Generating answer..."):
+        answer = pipeline.ask(query)
+    st.write(answer)

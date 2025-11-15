@@ -1,0 +1,20 @@
+
+---
+
+## 🔹 File: `requirements.txt`
+
+```txt
+streamlit>=1.18
+pandas
+numpy
+faiss-cpu
+sentence-transformers
+boto3
+python-dotenv
+tqdm
+PyPDF2
+langchain>=0.0.173
+
+---
+
+

@@ -1,0 +1,39 @@
+import faiss
+import numpy as np
+import pickle
+import os
+
+class VectorStoreFAISS:
+    def __init__(self, dim, index_path="./faiss_index"):
+        self.dim = dim
+        self.index_path = index_path
+        os.makedirs(index_path, exist_ok=True)
+
+        self.index_file = os.path.join(index_path, "index.faiss")
+        self.meta_file = os.path.join(index_path, "metadata.pkl")
+
+        if os.path.exists(self.index_file):
+            self.index = faiss.read_index(self.index_file)
+            self.metadata = pickle.load(open(self.meta_file, "rb"))
+        else:
+            self.index = faiss.IndexFlatIP(dim)
+            self.metadata = []
+
+    def add_embedding(self, uid, emb, metadata):
+        emb_norm = emb / (np.linalg.norm(emb) + 1e-10)
+        self.index.add(emb_norm.reshape(1, -1))
+        self.metadata.append({"id": uid, "metadata": metadata})
+
+    def search(self, query_emb, k=5):
+        q = query_emb / (np.linalg.norm(query_emb) + 1e-10)
+        scores, idx = self.index.search(q.reshape(1, -1), k)
+
+        results = []
+        for i in idx[0]:
+            if i < len(self.metadata):
+                results.append(self.metadata[i])
+        return results
+
+    def save_index(self):
+        faiss.write_index(self.index, self.index_file)
+        pickle.dump(self.metadata, open(self.meta_file, "wb"))

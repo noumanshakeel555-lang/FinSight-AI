@@ -1,0 +1,37 @@
+# A scaffold for launching SageMaker finetuning jobs
+
+import boto3
+import os
+
+def launch_training():
+    sm = boto3.client("sagemaker")
+
+    response = sm.create_training_job(
+        TrainingJobName="FinSightAI-Finetune",
+        RoleArn="YOUR_SAGEMAKER_ROLE",
+        AlgorithmSpecification={
+            "TrainingImage": "YOUR_TRAINING_IMAGE",
+            "TrainingInputMode": "File"
+        },
+        InputDataConfig=[
+            {
+                "ChannelName": "training",
+                "DataSource": {
+                    "S3DataSource": {
+                        "S3Uri": "s3://your-bucket/finetune-data/"
+                    }
+                }
+            }
+        ],
+        OutputDataConfig={
+            "S3OutputPath": "s3://your-bucket/finetune-output/"
+        },
+        ResourceConfig={
+            "InstanceType": "ml.g5.2xlarge",
+            "InstanceCount": 1,
+            "VolumeSizeInGB": 100
+        },
+        StoppingCondition={"MaxRuntimeInSeconds": 86400}
+    )
+
+    print(response)

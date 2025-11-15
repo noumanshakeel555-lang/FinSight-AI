@@ -1,0 +1,49 @@
+import os
+from embeddings import Embeddings
+from vectorstore_faiss import VectorStoreFAISS
+from bedrock_client import BedrockClient
+from utils import chunk_text, simple_text_extractor
+
+class RAGPipeline:
+    def __init__(self):
+        self.emb = Embeddings()
+        self.vs = VectorStoreFAISS(dim=self.emb.dim)
+        self.bedrock = BedrockClient()
+        self.document_store = []
+
+    def add_document_from_file(self, path):
+        text = simple_text_extractor(path)
+        chunks = chunk_text(text)
+
+        for i, c in enumerate(chunks):
+            emb = self.emb.embed_text(c)
+            uid = f"{os.path.basename(path)}_{i}"
+            self.vs.add_embedding(uid, emb, {"text_preview": c[:250]})
+            self.document_store.append(uid)
+
+        self.vs.save_index()
+
+    def _retrieve(self, query):
+        q_emb = self.emb.embed_text(query)
+        hits = self.vs.search(q_emb, 5)
+        ctx = "\n\n".join([h["metadata"]["text_preview"] for h in hits])
+        return ctx
+
+    def build_prompt(self, query, context):
+        return f"""
+You are FinSight AI, a senior financial analyst.
+Use the context below from financial reports to answer the query.
+
+Context:
+{context}
+
+User Question:
+{query}
+
+Answer in a structured and professional manner.
+"""
+
+    def ask(self, query):
+        context = self._retrieve(query)
+        prompt = self.build_prompt(query, context)
+        return self.bedrock.generate(prompt)

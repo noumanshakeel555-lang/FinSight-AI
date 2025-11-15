@@ -1,0 +1,20 @@
+from PyPDF2 import PdfReader
+
+def simple_text_extractor(path):
+    if path.lower().endswith(".pdf"):
+        reader = PdfReader(path)
+        text = []
+        for page in reader.pages:
+            text.append(page.extract_text() or "")
+        return "\n".join(text)
+    else:
+        return open(path, "r", errors="ignore").read()
+
+def chunk_text(text, chunk_size=800, overlap=100):
+    words = text.split()
+    chunks = []
+    i = 0
+    while i < len(words):
+        chunks.append(" ".join(words[i:i+chunk_size]))
+        i += chunk_size - overlap
+    return chunks
